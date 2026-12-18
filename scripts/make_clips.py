@@ -93,6 +93,7 @@ def build_ass(path, clip, ws, t0, t1, accent):
         for i, ln in enumerate(title):
             lines.append(f"Dialogue: 1,{ts(0)},{ts(dur)},Title,,0,0,0,,{{\\pos({W // 2},{y + i * 112})\\fad(150,0)}}{ln}")
     cy = 1450
+    events = []  # (start, end, text): one per spoken word, the word highlighted inside its group
     for g in groups(ws):
         for k, w in enumerate(g):
             s = w["s"] - t0
@@ -103,7 +104,17 @@ def build_ass(path, clip, ws, t0, t1, accent):
                     parts.append(f"{{\\c{acc}\\fscx112\\fscy112}}{clean(x['w'])}{{\\c&H00FFFFFF&\\fscx100\\fscy100}}")
                 else:
                     parts.append(clean(x["w"]))
-            lines.append(f"Dialogue: 0,{ts(s)},{ts(min(e, dur))},Cap,,0,0,0,,{{\\pos({W // 2},{cy})}}" + " ".join(parts))
+            events.append([s, e, " ".join(parts)])
+    # Captions share one position, so never let two be on screen at once: each one ends where the next
+    # begins, and a short pause (under 0.4 s) is bridged so the captions don't flicker off and on.
+    for i, ev in enumerate(events):
+        if i + 1 < len(events):
+            nxt = events[i + 1][0]
+            ev[1] = nxt if nxt - ev[1] < 0.4 else min(ev[1], nxt)
+        ev[1] = min(ev[1], dur)
+    for s, e, text in events:
+        if e - s >= 0.02:
+            lines.append(f"Dialogue: 0,{ts(s)},{ts(e)},Cap,,0,0,0,,{{\\pos({W // 2},{cy})}}" + text)
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 

@@ -1,0 +1,7 @@
+out/
+__pycache__/
+*.pyc
+*.words.json
+*.transcript.txt
+*.mp4
+!examples/**/*.mp4

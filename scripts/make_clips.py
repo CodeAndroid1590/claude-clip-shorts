@@ -11,6 +11,8 @@ clips.json:
   "layout": "fit",                          # fit = whole frame over a blurred copy (screens, slides)
                                             # crop = fill the frame, cut the sides (faces, gameplay)
   "focus": 0.5,                             # crop only: 0 = keep left, 1 = keep right
+  "trim": {"bottom": 170},                  # optional: cut pixels off the source's edges first
+                                            # (top/bottom/left/right), e.g. to hide old burned-in captions
   "accent": "#FFD400",                      # title box and highlighted word
   "clips": [
     {"name": "honey-myth", "start": 245.0, "end": 289.5, "title": "THE TOMB HONEY MYTH"}
@@ -106,13 +108,18 @@ def build_ass(path, clip, ws, t0, t1, accent):
         f.write("\n".join(lines) + "\n")
 
 
-def vfilter(layout, focus, ass_name, dur):
+def vfilter(layout, focus, ass_name, dur, trim=None):
+    t = {k: int(v) for k, v in (trim or {}).items()}
+    pre = ""
+    if any(t.values()):
+        l, r, tp, b = t.get("left", 0), t.get("right", 0), t.get("top", 0), t.get("bottom", 0)
+        pre = f"crop=iw-{l + r}:ih-{tp + b}:{l}:{tp},"
     fade = f"fade=t=in:st=0:d=0.25,fade=t=out:st={max(0, dur - 0.35):.2f}:d=0.35"
     if layout == "crop":
         x = f"(iw-{W})*{focus:.3f}"
-        base = f"[0:v]scale=-2:{H},crop={W}:{H}:{x}:0,setsar=1[v0]"
+        base = f"[0:v]{pre}scale=-2:{H},crop={W}:{H}:{x}:0,setsar=1[v0]"
     else:
-        base = (f"[0:v]split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
+        base = (f"[0:v]{pre}split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
                 f"gblur=sigma=28,eq=brightness=-0.18:saturation=0.8[bg];[b]scale={W}:-2[fg];"
                 f"[bg][fg]overlay=(W-w)/2:(H-h)/2-60,setsar=1[v0]")
     return f"{base};[v0]ass='{ass_name}',{fade},format=yuv420p[v]"
@@ -153,7 +160,7 @@ def main():
         name = re.sub(r"[^a-z0-9-]+", "-", clip.get("name", f"clip-{n}").lower()).strip("-")
         ass_name = f"{name}.ass"
         build_ass(os.path.join(out, ass_name), clip, ws, t0, t1, accent)
-        vf = vfilter(layout, focus, ass_name, dur)
+        vf = vfilter(layout, focus, ass_name, dur, cfg.get("trim"))
         if dur > 60:
             print(f"  ! {name}: {dur:.1f} s is over 60 s, so YouTube will not treat it as a Short")
         if a.stills:

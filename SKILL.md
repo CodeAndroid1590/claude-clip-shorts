@@ -17,7 +17,7 @@ description: Turn a long video (a podcast, stream, tutorial, interview or talk) 
    - end on a payoff (the answer, the punchline, the result), not mid-thought
    - run 20-55 seconds
 4. **Write** `<project>/clips.json` (format below). Give each clip a `title`: a 2-6 word hook that makes someone stop scrolling. Use the transcript's times; the script snaps them to whole words.
-5. **Check the look first:** `python SKILL/scripts/make_clips.py <project>/clips.json --stills` writes one frame per clip to `<project>/out/stills/`. Look at them. Fix a title that is too long (more than 3 lines), or switch `layout` if faces or the important part of the frame are cut off.
+5. **Check the look first:** `python SKILL/scripts/make_clips.py <project>/clips.json --stills` writes one frame per clip to `<project>/out/stills/`. Look at them. Fix a title that is too long (more than 3 lines), or switch `layout` if faces or the important part of the frame are cut off. If the source already has burned-in captions, hide them with `trim`.
 6. **Render:** `python SKILL/scripts/make_clips.py <project>/clips.json` writes `<project>/out/<name>.mp4`, one per clip, normalized to YouTube loudness.
 7. **Report:** for every clip give its time range, why it should work (the hook and the payoff in one line each), a title under 60 characters, and 3 hashtags including #shorts. Say which clip you'd post first.
 
@@ -40,6 +40,7 @@ description: Turn a long video (a podcast, stream, tutorial, interview or talk) 
 | `words` | optional, the `.words.json` from transcribe.py (guessed from `source`) |
 | `layout` | `fit`: the whole frame, centred over a blurred copy (screen recordings, slides, wide shots). `crop`: fills the screen and cuts the sides (one person talking, gameplay) |
 | `focus` | `crop` only: 0 keeps the left of the frame, 0.5 the centre, 1 the right |
+| `trim` | optional, pixels to cut off the source's edges first: `{"bottom": 170}`. Use it to hide captions that are already burned into the source |
 | `accent` | colour of the title box and the highlighted caption word |
 | `clips[].name` | file name for the clip |
 | `clips[].start`, `end` | seconds, from the transcript |
